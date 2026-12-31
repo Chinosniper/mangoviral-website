@@ -1,6 +1,6 @@
 # MangoViral
 
-> MangoViral makes video ads for businesses in Spanish and English, animated logos, and (coming soon) 3D animated movies starring the customer’s own photos.
+> MangoViral makes video ads for businesses in Spanish and English, animated logos, landing pages, and (coming soon) 3D animated movies starring the customer’s own photos.
 
 ## Pages
 - [Home](https://www.mangoviral.com/en/): Spanish version at https://www.mangoviral.com/
@@ -14,7 +14,7 @@
 ## Common questions
 
 ### What does MangoViral do?
-We make video ads for businesses: vertical videos for social media, animated logos, and videos where your product pops out of the screen.
+We make video ads for businesses: vertical videos for social media, animated logos, videos where your product pops out of the screen, and landing pages for your business.
 
 ### Which languages do you make videos in?
 Spanish, English or both.
