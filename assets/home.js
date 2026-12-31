@@ -1,0 +1,85 @@
+{
+// ===== CONTACT: fill these in before publishing =====
+const WHATSAPP = '';   // digits only, with country code
+const INSTAGRAM = '';  // name without the @
+// ====================================================
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+$('#contact').innerHTML=INSTAGRAM?`<a class="btn" href="https://www.instagram.com/${INSTAGRAM}">Instagram</a>`:'';
+
+const walk=$('#walk'), still=$('#still');
+const showStill=()=>{still.hidden=false};
+if(matchMedia('(prefers-reduced-motion:reduce)').matches) showStill();
+else walk.play().catch(showStill);
+walk.addEventListener('error',showStill);
+const again=$('#again');
+const playing=on=>{again.classList.toggle('live',on);again.setAttribute('aria-pressed',on)};
+const replay=async()=>{all('.shot video').forEach(v=>v.pause());still.hidden=true;walk.muted=false;walk.volume=1;
+ walk.scrollIntoView({block:'center'});
+ try{walk.currentTime=0;await walk.play();playing(true);
+  setTimeout(()=>{if(!walk.paused&&walk.currentTime<.1){walk.load();walk.play().catch(showStill)}},1200)}
+ catch{playing(false);showStill()}};
+again.onclick=replay;walk.onclick=still.onclick=replay;walk.onended=walk.onpause=()=>playing(false);
+all('.shot').forEach(s=>{const v=s.querySelector('video');
+ s.querySelector('.play').onclick=()=>{s.classList.add('on');v.controls=true;v.play();v.focus()};
+ v.onplay=()=>{walk.pause();if(!walk.ended)showStill();all('.shot video').forEach(o=>o!==v&&o.pause())};
+ v.onended=()=>{s.classList.remove('on');v.controls=false;v.load()}});
+
+// ===== SURVEY =====
+const icon=n=>all('.get li .ic')[n].outerHTML;
+const biz={k:'biz',q:['¿Qué tipo de negocio tienes?','What kind of business do you have?'],o:[['Restaurante o comida','Restaurant or food'],['Bienes raíces','Real estate'],['Villa, hotel o eventos','Villa, hotel or events'],['Tienda o productos','Shop or products'],['Servicios profesionales','Professional services'],['Otro','Something else']]};
+const where={k:'where',multi:1,q:['¿Dónde lo vas a usar?','Where will you use it?'],o:[['Instagram','Instagram'],['TikTok','TikTok'],['WhatsApp','WhatsApp'],['Facebook','Facebook'],['YouTube','YouTube'],['Mi página web','My website']]};
+const have={k:'have',multi:1,q:['¿Qué tienes ya?','What do you already have?'],o:[['Logo','Logo'],['Fotos','Photos'],['Videos','Videos'],['Nada todavía','Nothing yet']],none:3};
+const when={k:'when',q:['¿Para cuándo lo necesitas?','When do you need it?'],o:[['Esta semana','This week'],['Este mes','This month'],['Tengo una fecha especial','I have a specific date'],['Sin prisa','No rush']]};
+const lang={k:'lang',q:['¿En qué idioma?','Which language?'],o:[['Español','Spanish'],['Inglés','English'],['Los dos','Both']]};
+const want={k:'want',q:['¿Qué quieres?','What do you want?'],ids:['ad','logo','pop','movie','unsure'],o:[['Un anuncio para redes','A social media ad'],['Mi logo animado','My logo animated'],['Que mi producto salte de la pantalla','My product popping out'],['Una película 3D con mis fotos','A 3D movie with my photos'],['No sé, ayúdenme','Not sure, help me']]};
+const paths={
+ ad:[biz,{k:'star',q:['¿Quién sale en el anuncio?','Who appears in the ad?'],o:[['Yo o mi equipo','Me or my team'],['Un personaje inventado','A made-up character'],['Solo el producto o el lugar','Just the product or place'],['No sé todavía','Not sure yet']]},where,lang,have,when],
+ logo:[{k:'file',q:['¿Tienes tu logo?','Do you have your logo?'],o:[['Sí, en buena calidad','Yes, in good quality'],['Solo una foto o captura','Only a photo or screenshot'],['Todavía no tengo','I don\'t have one yet']]},{k:'style',q:['¿Cómo te lo imaginas?','How do you picture it?'],o:[['Un personaje lo presenta','A character presents it'],['Las letras saltan','The letters pop out'],['Algo elegante y sencillo','Something simple and elegant'],['Sorpréndanme','Surprise me']]},where,when],
+ pop:[{k:'thing',q:['¿Qué quieres mostrar?','What do you want to show?'],o:[['Un producto','A product'],['Mi local o propiedad','My place or property'],['Comida','Food'],['Un vehículo','A vehicle'],['Otra cosa','Something else']]},{k:'many',q:['¿Cuántas cosas quieres mostrar?','How many things do you want to show?'],o:[['Una','One'],['De 2 a 5','2 to 5'],['Más de 5','More than 5']]},{...have,o:[['Logo','Logo'],['Fotos claras','Clear photos'],['Videos','Videos'],['Nada todavía','Nothing yet']]},where,when],
+ unsure:[biz,{k:'goal',q:['¿Qué quieres lograr?','What do you want to achieve?'],o:[['Que me escriban más clientes','Get more customers to message me'],['Lanzar algo nuevo','Launch something new'],['Que me conozcan','Get known'],['Verme más profesional','Look more professional']]},have,when]};
+const about={k:'about',q:['¿Cómo te llamas?','What\'s your name?']};
+let A={},step=0; const quiz=$('#quiz');
+const l=()=>document.documentElement.lang=='en'?1:0, t=(e,n)=>l()?n:e;
+const steps=()=>[want,...(A.want==null?[]:paths[want.ids[A.want]]),about];
+const say=q=>{const v=A[q.k];return v==null?'':[].concat(v).map(i=>q.o[i][l()]).join(', ')};
+const rows=()=>[...steps().slice(0,-1).map(q=>[q.q[l()],say(q)]),[t('Nombre','Name'),A.name||''],[t('Negocio','Business'),A.shop||''],[t('Detalles','Details'),A.more||'']].filter(x=>x[1]);
+const esc=x=>x.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+function draw(focus){
+ const S=steps(), q=S[step], total=A.want==null?7:S.length;
+ const pct=Math.round(100*Math.min(step,total)/total);
+ let h=`<div class="bar" role="progressbar" aria-label="${t('Avance','Progress')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${Math.max(pct,4)}%"></i></div>`;
+ const back=step?`<button type="button" class="btn back" data-back>${t('Atrás','Back')}</button>`:'';
+ if(!q){ // summary
+  h+=`<h3 tabindex="-1">${t('Listo. ¿Está todo bien?','Done. Does this look right?')}</h3><dl class="sum">${rows().map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+  const msg=t('Hola MangoViral, quiero un video.','Hi MangoViral, I want a video.')+'\n\n'+rows().map(([a,b])=>a+' '+b).map((x,i)=>'• '+x).join('\n');
+  h+=`<div class="foot">${back}${WHATSAPP?`<a class="btn next" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}">${t('Enviar por WhatsApp','Send on WhatsApp')}</a>`:`<span class="btn todo next">${t('WhatsApp: falta el número','WhatsApp: number needed')}</span>`}</div>`;
+ }else if(q===about){
+  h+=`<h3 tabindex="-1">${q.q[l()]}</h3><label for="qn">${t('Tu nombre','Your name')}</label><input id="qn" autocomplete="given-name" maxlength="60" value="${esc(A.name||'')}"><p class="err" id="qe" role="alert" hidden>${t('Escribe tu nombre para seguir.','Enter your name to continue.')}</p><label for="qs">${t('Nombre del negocio (opcional)','Business name (optional)')}</label><input id="qs" autocomplete="organization" maxlength="80" value="${esc(A.shop||'')}"><label for="qm">${t('¿Algo más? (opcional)','Anything else? (optional)')}</label><textarea id="qm" maxlength="400">${esc(A.more||'')}</textarea><div class="foot">${back}<button class="btn next">${t('Ver mis respuestas','Review my answers')}</button></div>`;
+ }else{
+  const on=i=>[].concat(A[q.k]??[]).includes(i);
+  h+=`<h3 tabindex="-1">${q.q[l()]}</h3>${q.multi?`<p class="tip">${t('Puedes elegir varias.','Choose as many as you like.')}</p>`:''}<div class="opts">${q.o.map((o,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="${on(i)}">${q===want?(i<3?icon(i):$(i==3?'nav a.mv .ic':'nav a:last-child .ic').outerHTML):''}<span>${o[l()]}</span></button>`).join('')}</div><div class="foot">${back}${q.multi?`<button class="btn next">${t('Seguir','Next')}</button>`:''}</div>`;
+ }
+ quiz.innerHTML=h; if(focus)quiz.querySelector('h3').focus({preventScroll:true});
+}
+const keep=()=>{if($('#qn')){A.name=$('#qn').value.trim();A.shop=$('#qs').value.trim();A.more=$('#qm').value.trim()}};
+const choose=i=>{if(A.want!==i)A={want:i,name:A.name,shop:A.shop,more:A.more}};
+const go=n=>{step=n;draw(true);if(quiz.getBoundingClientRect().top<0)quiz.scrollIntoView()};
+quiz.onclick=e=>{const o=e.target.closest('.opt');
+ if(e.target.closest('[data-back]')){keep();return go(step-1)}
+ if(!o)return; const q=steps()[step], i=+o.dataset.i;
+ if(q===want&&want.ids[i]=='movie'){location.href=$('nav a.mv').href;return}
+ if(!q.multi){q===want?choose(i):A[q.k]=i;return go(step+1)}
+ let v=A[q.k]||[]; v=v.includes(i)?v.filter(x=>x!==i):i===q.none?[i]:[...v.filter(x=>x!==q.none),i];
+ A[q.k]=v.sort((a,b)=>a-b); all('#quiz .opt').forEach((b,j)=>b.setAttribute('aria-pressed',v.includes(j)))};
+quiz.onsubmit=e=>{e.preventDefault();const q=steps()[step];if(!q)return;keep();
+ if(q===about&&!A.name){$('#qe').hidden=false;$('#qn').focus();return}
+ if(q===about||q.multi)go(step+1)};
+all('.want').forEach(b=>b.onclick=()=>{keep();choose(want.ids.indexOf(b.dataset.want));step=1;draw();$('#talk').scrollIntoView();quiz.querySelector('h3').focus({preventScroll:true})});
+draw();
+
+const tabs=all('nav a'), secs=tabs.map(a=>$(a.hash||'#season'));
+const mark=()=>{let k=0;secs.forEach((x,i)=>{if(x.getBoundingClientRect().top<innerHeight*.45)k=i});
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)k=secs.length-1;
+ tabs.forEach((a,i)=>{a.classList.toggle('on',i==k);i==k?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})};
+addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);mark();
+}
