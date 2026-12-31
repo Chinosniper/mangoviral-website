@@ -1,6 +1,6 @@
 {
 // ===== CONTACT: fill these in before publishing =====
-const WHATSAPP = '';   // digits only, with country code
+const EMAIL = 'hola@mangoviral.com';
 const INSTAGRAM = '';  // name without the @
 // ====================================================
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
@@ -38,7 +38,7 @@ const paths={
  pop:[{k:'thing',q:['¿Qué quieres mostrar?','What do you want to show?'],o:[['Un producto','A product'],['Mi local o propiedad','My place or property'],['Comida','Food'],['Un vehículo','A vehicle'],['Otra cosa','Something else']]},{k:'many',q:['¿Cuántas cosas quieres mostrar?','How many things do you want to show?'],o:[['Una','One'],['De 2 a 5','2 to 5'],['Más de 5','More than 5']]},{...have,o:[['Logo','Logo'],['Fotos claras','Clear photos'],['Videos','Videos'],['Nada todavía','Nothing yet']]},where,when],
  unsure:[biz,{k:'goal',q:['¿Qué quieres lograr?','What do you want to achieve?'],o:[['Que me escriban más clientes','Get more customers to message me'],['Lanzar algo nuevo','Launch something new'],['Que me conozcan','Get known'],['Verme más profesional','Look more professional']]},have,when]};
 const about={k:'about',q:['¿Cómo te llamas?','What\'s your name?']};
-let A={},step=0; const quiz=$('#quiz');
+let A={},step=0,copyText=''; const quiz=$('#quiz');
 const l=()=>document.documentElement.lang=='en'?1:0, t=(e,n)=>l()?n:e;
 const steps=()=>[want,...(A.want==null?[]:paths[want.ids[A.want]]),about];
 const say=q=>{const v=A[q.k];return v==null?'':[].concat(v).map(i=>q.o[i][l()]).join(', ')};
@@ -52,7 +52,8 @@ function draw(focus){
  if(!q){ // summary
   h+=`<h3 tabindex="-1">${t('Listo. ¿Está todo bien?','Done. Does this look right?')}</h3><dl class="sum">${rows().map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
   const msg=t('Hola MangoViral, quiero un video.','Hi MangoViral, I want a video.')+'\n\n'+rows().map(([a,b])=>a+' '+b).map((x,i)=>'• '+x).join('\n');
-  h+=`<div class="foot">${back}${WHATSAPP?`<a class="btn next" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}">${t('Enviar por WhatsApp','Send on WhatsApp')}</a>`:`<span class="btn todo next">${t('WhatsApp: falta el número','WhatsApp: number needed')}</span>`}</div>`;
+  h+=`<p class="tip">${t('Se abre tu correo con todo escrito. Solo dale a enviar.','Your email opens with everything filled in. Just hit send.')}</p><div class="foot">${back}<a class="btn next" href="mailto:${EMAIL}?subject=${encodeURIComponent('🥭 MANGOVIRAL.COM | '+t('NUEVO PEDIDO','NEW REQUEST')+': '+say(want).toUpperCase()+' | '+(A.shop||A.name||''))}&body=${encodeURIComponent(msg.replace(/\n/g,'\r\n'))}">${t('Enviar por correo','Send by email')}</a></div><p class="tip">${t('¿No se abrió? Copia tus respuestas y envíalas a','Didn’t open? Copy your answers and send them to')} <b>${EMAIL}</b></p><button type="button" class="btn back" id="copy">${t('Copiar respuestas','Copy answers')}</button>`;
+  copyText=msg;
  }else if(q===about){
   h+=`<h3 tabindex="-1">${q.q[l()]}</h3><label for="qn">${t('Tu nombre','Your name')}</label><input id="qn" autocomplete="given-name" maxlength="60" value="${esc(A.name||'')}"><p class="err" id="qe" role="alert" hidden>${t('Escribe tu nombre para seguir.','Enter your name to continue.')}</p><label for="qs">${t('Nombre del negocio (opcional)','Business name (optional)')}</label><input id="qs" autocomplete="organization" maxlength="80" value="${esc(A.shop||'')}"><label for="qm">${t('¿Algo más? (opcional)','Anything else? (optional)')}</label><textarea id="qm" maxlength="400">${esc(A.more||'')}</textarea><div class="foot">${back}<button class="btn next">${t('Ver mis respuestas','Review my answers')}</button></div>`;
  }else{
@@ -64,7 +65,8 @@ function draw(focus){
 const keep=()=>{if($('#qn')){A.name=$('#qn').value.trim();A.shop=$('#qs').value.trim();A.more=$('#qm').value.trim()}};
 const choose=i=>{if(A.want!==i)A={want:i,name:A.name,shop:A.shop,more:A.more}};
 const go=n=>{step=n;draw(true);if(quiz.getBoundingClientRect().top<0)quiz.scrollIntoView()};
-quiz.onclick=e=>{const o=e.target.closest('.opt');
+quiz.onclick=async e=>{const cp=e.target.closest('#copy');if(cp){try{await navigator.clipboard.writeText(copyText);cp.textContent=t('Copiado','Copied')}catch{cp.textContent=t('No se pudo copiar','Could not copy')}return}
+ const o=e.target.closest('.opt');
  if(e.target.closest('[data-back]')){keep();return go(step-1)}
  if(!o)return; const q=steps()[step], i=+o.dataset.i;
  if(q===want&&want.ids[i]=='movie'){location.href=$('nav a.mv').href;return}
@@ -75,9 +77,10 @@ quiz.onsubmit=e=>{e.preventDefault();const q=steps()[step];if(!q)return;keep();
  if(q===about&&!A.name){$('#qe').hidden=false;$('#qn').focus();return}
  if(q===about||q.multi)go(step+1)};
 all('.want').forEach(b=>b.onclick=()=>{keep();choose(want.ids.indexOf(b.dataset.want));step=1;draw();$('#talk').scrollIntoView();quiz.querySelector('h3').focus({preventScroll:true})});
+{const w=want.ids.indexOf(new URLSearchParams(location.search).get('want'));if(w>=0&&want.ids[w]!='movie'){choose(w);step=1}}
 draw();
 
-const tabs=all('nav a'), secs=tabs.map(a=>$(a.hash||'#season'));
+const tabs=all('nav a'), secs=tabs.map(a=>$(a.dataset.sec||a.hash||'#season'));
 const mark=()=>{let k=0;secs.forEach((x,i)=>{if(x.getBoundingClientRect().top<innerHeight*.45)k=i});
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)k=secs.length-1;
  tabs.forEach((a,i)=>{a.classList.toggle('on',i==k);i==k?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})};
