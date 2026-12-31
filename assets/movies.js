@@ -3,6 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const L=document.documentElement.lang==='en'?'en':'es';
 // until payments and movie making are real, the public site says "coming soon"; on this PC the pretend flow still works
 const LOCAL=['127.0.0.1','localhost'].includes(location.hostname)&&!location.search.includes('soon'),SOON=true&&!LOCAL;
+const ACC=false&&!SOON;let boss=null; // ACC: tokens live in the customer's account
 const t=(es,en)=>L==='es'?es:en;
 const ICON={"adv": "<svg class=\"ic\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path d=\"M9 20h30v25H9z\" fill=\"#c9b3e2\"/><path d=\"M4 18h11v27H4zM33 18h11v27H33z\" fill=\"#a487d0\"/><path d=\"M2 18 9.500 4 17 18zM31 18 38.500 4 46 18z\" fill=\"#e0578c\"/><path d=\"M15 20v-6h5v4h8v-4h5v6z\" fill=\"#c9b3e2\"/><path d=\"M18 45V34a6 6 0 0 1 12 0v11z\" fill=\"#5b3b86\"/><path d=\"m24 1 1.800 3.700 4 .6-2.900 2.800.7 4L24 10.200l-3.600 1.900.7-4L18.200 5.300l4-.6z\" fill=\"#ffc22e\"/></svg>", "val": "<svg class=\"ic\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path d=\"M24 43C10 33 4 25 4 16.500A10.500 10.500 0 0 1 24 12a10.500 10.500 0 0 1 20 4.500C44 25 38 33 24 43z\" fill=\"#e8243f\"/><path d=\"M10 17a5.500 5.500 0 0 1 5.500-6\" fill=\"none\" stroke=\"#ffb3bf\" stroke-width=\"3.500\" stroke-linecap=\"round\"/></svg>", "pat": "<svg class=\"ic\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path d=\"M24 25q1 12 8 20\" fill=\"none\" stroke=\"#0c6a3a\" stroke-width=\"4\" stroke-linecap=\"round\"/><g fill=\"#1f9d55\"><path d=\"M24 23C12 20 11 10 17 7q5-2 7 3 2-5 7-3c6 3 5 13-7 16z\"/><g transform=\"rotate(120 24 24)\"><path d=\"M24 23C12 20 11 10 17 7q5-2 7 3 2-5 7-3c6 3 5 13-7 16z\"/></g><g transform=\"rotate(240 24 24)\"><path d=\"M24 23C12 20 11 10 17 7q5-2 7 3 2-5 7-3c6 3 5 13-7 16z\"/></g></g><circle cx=\"24\" cy=\"24\" r=\"3\" fill=\"#0c6a3a\"/></svg>", "eas": "<svg class=\"ic\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path d=\"M24 3c10 0 17 15 17 25a17 17 0 0 1-34 0C7 18 14 3 24 3z\" fill=\"#b98be6\"/><path d=\"M8.500 20q4-5 7.800 0t7.700 0 7.700 0 7.800 0q1.500 4 1.500 8H7q0-4 1.500-8z\" fill=\"#ffd34f\"/><circle cx=\"16\" cy=\"36\" r=\"3\" fill=\"#fff\"/><circle cx=\"25\" cy=\"38\" r=\"3\" fill=\"#ff8fb8\"/><circle cx=\"33\" cy=\"35\" r=\"3\" fill=\"#fff\"/><circle cx=\"24\" cy=\"11\" r=\"3\" fill=\"#ff8fb8\"/></svg>", "chr": "<svg class=\"ic\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><rect x=\"20\" y=\"38\" width=\"8\" height=\"8\" rx=\"1.500\" fill=\"#8a5528\"/><path d=\"m24 6 11 14h-5l9 11h-5l7 9H7l7-9H9l9-11h-5z\" fill=\"#17803d\"/><path d=\"m24 1 2 4 4.500.6-3.300 3.100.8 4.400-4-2.100-4 2.100.8-4.400-3.300-3.100L22 5z\" fill=\"#ffc22e\"/><circle cx=\"21\" cy=\"21\" r=\"2.500\" fill=\"#ef3b3b\"/><circle cx=\"28\" cy=\"28\" r=\"2.500\" fill=\"#ffc22e\"/><circle cx=\"18\" cy=\"34\" r=\"2.500\" fill=\"#4cc3ff\"/><circle cx=\"31\" cy=\"36\" r=\"2.500\" fill=\"#ef3b3b\"/></svg>"};
 // occasions and stories come from the Holiday movie maker prototype
@@ -42,6 +43,9 @@ const opts=(a,c)=>a.map(([v,es,en])=>`<option value="${v}" ${String(c)===String(
 const sel=(id,es,en,a)=>`<label class="lab">${t(es,en)}<select class="f" id="${id}">${opts(a,S[id])}</select></label>`;
 const roleName=i=>royal()?(i?t('Héroe','Hero'):S.role==='prince'?t('El príncipe','The prince'):t('La princesa','The princess')):i?t('Otra persona o mascota','Another person or pet'):t('Protagonista','Main character');
 
+const ERR={not_enough_tokens:t('No tienes suficientes tokens.','You don’t have enough tokens.'),confirm_email:t('Primero confirma tu correo con el enlace que te enviamos.','Confirm your email first, using the link we sent you.'),suspended:t('Tu cuenta está en pausa. Entra a “Mi cuenta” para ver cómo escribirnos.','Your account is on hold. Open “My account” to see how to reach us.'),daily_limit:t('Llegaste al máximo de 60 imágenes por día. Sigue mañana.','You’ve reached 60 pictures today. Continue tomorrow.'),too_many_running:t('Ya tienes dos películas en proceso. Espera a que termine una.','Two of your movies are already being made. Wait for one to finish.'),slow_down:t('Demasiados intentos. Espera unos minutos.','Too many tries. Wait a few minutes.'),offline:t('No hay conexión. Revisa tu internet.','No connection. Check your internet.')};
+const oops=e=>ERR[e.message]||t('Algo falló de nuestro lado. Prueba otra vez.','Something went wrong on our side. Try again.');
+async function sync(){if(!ACC)return;if(!MV.has()){boss=null;S.tok=0;S.free=true;return}try{boss=await MV.rpc('me');S.tok=boss.tokens;S.free=boss.free}catch(e){if(e.message==='sign_in'){boss=null;S.tok=0;S.free=true}else throw e}}
 function chrome(){
  $('close').textContent=t('← Ver otras historias','← See other stories');
  $('tok').innerHTML=COIN+toks(S.tok);$('tok').setAttribute('aria-label',toks(S.tok)+'. '+t('Comprar más','Buy more'));
@@ -77,6 +81,8 @@ const contact=()=>`<a class="btn" href="${document.querySelector('.logo').href}#
 const packs=need=>SOON?`<ul class="dim">${PACKS.map(p=>`<li><b>${p[0]} tokens, ${p[1]}</b>: ${t(p[2],p[3])}</li>`).join('')}</ul><p class="demo">${t('Muy pronto. Todavía no vendemos tokens.','Coming soon. Tokens are not on sale yet.')}</p>${contact()}`:`<div class="packs">${PACKS.map((p,i)=>p[0]<need?'':`<div class="pack"><span><b>${p[0]} tokens</b><br><span class="dim sm">${t(p[2],p[3])}</span></span><button class="btn alt" style="background:var(--orange);color:#1d1000" data-buy="${i}" aria-label="${p[0]} tokens, ${p[1]}">${p[1]}</button></div>`).join('')}</div><p class="demo">${t('Demostración: los precios son ejemplos. No se cobra nada y los tokens son de prueba.','Demo: example prices. Nothing is charged and the tokens are pretend.')}</p>`;
 function box(){
  const s=S.st,miss=todo().length,need=picCost()+video()-S.tok;let h='';
+ if(phase==='sign'){const u=t('/cuenta/','/en/account/')+'?next=movies';h=head(t('Entra para seguir','Sign in to continue'))+`<p>${t('Tus tokens y tus películas se guardan en tu cuenta. Crearla es gratis y tu primera imagen también.','Your tokens and movies are kept in your account. Creating one is free, and so is your first picture.')}</p><p class="dim">${t('Tendrás que escoger tus fotos otra vez cuando vuelvas.','You’ll need to pick your photos again when you come back.')}</p><div class="two"><a class="btn alt" href="${u}#entrar">${t('Entrar','Sign in')}</a><a class="btn" href="${u}#crear">${t('Crear cuenta','Create account')}</a></div>`}
+ if(phase==='stop')h=head(t('No pudimos seguir','We couldn’t continue'))+`<p role="alert">${S.why}</p>`;
  if(phase==='buy')h=head(t('Compra tokens','Get tokens'))+`<p>${t(`Tienes ${toks(S.tok)}. Una imagen cuesta ${PIC} y un video de 1 minuto, desde 100.`,`You have ${toks(S.tok)}. A picture costs ${PIC}, and a 1-minute video starts at 100.`)}</p>`+packs(0);
  if(phase==='soon')h=head(t('Muy pronto','Coming soon'))+`<img class="out" src="${img(s)}" alt=""><p>${t('Todavía no estamos haciendo películas en la página. Tus fotos no salieron de tu teléfono o computadora.','We are not making movies on this page yet. Your photos never left your phone or computer.')}</p>`+contact();
  if(phase==='pics'){
@@ -92,33 +98,35 @@ function box(){
 }
 async function pictures(only){
  const me=++run,list=[];
- for(const c of only||todo()){const p=only||!S.free?PIC:0;if(p&&(S.tok<p||(S.tok>=video()&&S.tok-p<video())))break;S.tok-=p;if(!p)S.free=false;list.push(c)}
+ for(const c of only||todo()){const p=only||!S.free?PIC:0;if(p&&(S.tok<p||(S.tok>=video()&&S.tok-p<video())))break;if(ACC){try{const r=await MV.rpc('start_picture',{p_story:S.st.id,p_style:S.sty});S.tok=r.tokens;S.free=false;if(MV.DEMO)MV.dev('finish',{order:r.order}).catch(()=>{})}catch(e){if(e.message==='sign_in'){await sync();phase='sign'}else{phase='stop';S.why=oops(e)}return box()}}else{S.tok-=p;if(!p)S.free=false}list.push(c)}
  list.forEach(c=>busy.add(c));box();
  for(const c of list){await wait(900);busy.delete(c);if(only)c.v++;else c.paid.add(look(c));fin=false;if(me===run)box()}
 }
 async function film(){
- S.tok-=video();phase='film';box();
+ if(ACC){try{const r=await MV.rpc('start_video',{p_story:S.st.id,p_minutes:S.len,p_quality:S.q,p_options:{shape:S.shape,style:S.sty,villain:S.vil,role:S.role,sound:S.snd,who:S.who,message:S.msg}});S.tok=r.tokens;if(MV.DEMO)MV.dev('finish',{order:r.order}).catch(()=>{})}catch(e){if(e.message==='sign_in'){await sync();phase='sign'}else{phase='stop';S.why=oops(e)}return box()}}else S.tok-=video();
+ phase='film';box();
  const say=[t('Preparando las escenas','Setting up the scenes'),t('Animando a tus personajes','Animating your characters'),t('Poniendo voces y música','Adding voices and music'),t('Uniendo todo','Putting it all together')];
  for(let i=0;i<4;i++){$('say').textContent=say[i];await wait(60);$('bar').style.width=(i+1)*25+'%';await wait(1100)}
  phase='done';fin=false;box();
 }
-function make(){
+async function make(){
  const n=S.cast.length;S.err=!n?t('Sube al menos una foto.','Add at least one photo.'):royal()&&n<2?t('Esta historia necesita a alguien que salvar y un héroe. Sube otra foto.','This story needs someone to save and a hero. Add another photo.'):!S.perm?t('Marca que tienes permiso para usar las fotos.','Tick that you have permission to use the photos.'):'';
  foot();if(S.err){$(n&&!(royal()&&n<2)?'perm':'file').focus();return}
  if(SOON){phase='soon';box();$('dlg').showModal();return}
- phase='pics';fin=false;$('dlg').showModal();pictures();
+ if(ACC){try{await sync()}catch(e){S.err=oops(e);return foot()}if(!boss){phase='sign';box();$('dlg').showModal();return}}
+ phase='pics';fin=false;box();if(!$('dlg').open)$('dlg').showModal();pictures();
 }
 async function files(fs){
  let bad=false;
  for(const f of [...fs].slice(0,5-S.cast.length)){try{if(f.size>25e6||!f.type.startsWith('image/'))throw 0;const b=await createImageBitmap(f),k=document.createElement('canvas'),z=Math.min(b.width,b.height);k.width=k.height=360;k.getContext('2d').drawImage(b,(b.width-z)/2,(b.height-z)/3,z,z,0,0,360,360);S.cast.push({n:'',p:k.toDataURL('image/jpeg',.85),paid:new Set(),v:0})}catch{bad=true}}
  S.err=bad?t('No se pudo abrir esa foto. Prueba con un JPG o PNG de menos de 25 MB.','That photo could not be opened. Try a JPG or PNG under 25 MB.'):'';form();
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.st)return pick(d.st);
  if(d.occ){S.occ=d.occ;chrome();grid();document.querySelector(`[data-occ=${d.occ}]`).focus();return}
  if(d.del){S.cast.splice(+d.del,1);S.err='';form();($('file')||$('make')).focus();return}
- if(d.buy){S.tok+=PACKS[d.buy][0];if(phase==='buy'){$('dlg').close();chrome();foot()}else todo().length?pictures():box();return}
+ if(d.buy){if(ACC){if(!boss){phase='sign';return box()}b.disabled=true;try{S.tok=(await MV.dev('buy',{pack:'p'+PACKS[d.buy][0]})).tokens}catch(e){phase='stop';S.why=oops(e);return box()}}else S.tok+=PACKS[d.buy][0];if(phase==='buy'){$('dlg').close();chrome();foot()}else todo().length?pictures():box();return}
  if(d.again){const c=S.cast[d.again];if(S.tok-PIC<video()){phase='buy';box();return}return pictures([c])}
  if(d.a==='shut')return $('dlg').close();if(d.a==='film'&&fin&&S.tok>=video())return film();if(d.a==='redo'){phase='pics';return box()}
  if(b.id==='make')return make();if(b.id==='close'){shut();document.querySelector(`[data-st=${S.st.id}]`)?.focus();return}
@@ -140,4 +148,5 @@ document.addEventListener('error',e=>{if(e.target.matches?.('.tile video'))e.tar
 const q=new URLSearchParams(location.search),h=q.get('hol');if(OCC[h]){S.occ=h;S.st=ST.find(s=>s.occ===h)}
 const one=ST.find(s=>s.id===q.get('story'));if(one)S.st=one;
 addEventListener('resize',chrome);all();
+if(ACC)sync().then(()=>{chrome();foot()}).catch(()=>{});
 }
