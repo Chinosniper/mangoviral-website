@@ -1,7 +1,7 @@
 {
 // ===== CONTACT: fill these in before publishing =====
 const EMAIL = 'hola@mangoviral.com';
-const FORM=false, SB='https://xobkqpjehubncpvrgflz.supabase.co', KEY='sb_publishable_sO6eRL3VynfKzo24p5Y4Bw_uTmRk8_M';  // where the questions are sent
+const FORM=true, SB='https://xobkqpjehubncpvrgflz.supabase.co', KEY='sb_publishable_sO6eRL3VynfKzo24p5Y4Bw_uTmRk8_M';  // where the questions are sent
 const INSTAGRAM = '';  // name without the @
 // ====================================================
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
