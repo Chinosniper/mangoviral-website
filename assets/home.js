@@ -2,14 +2,14 @@
 // ===== CONTACT: fill these in before publishing =====
 const EMAIL = 'hola@mangoviral.com';
 const FORM=true, SB='https://xobkqpjehubncpvrgflz.supabase.co', KEY='sb_publishable_sO6eRL3VynfKzo24p5Y4Bw_uTmRk8_M';  // where the questions are sent
-const INSTAGRAM = '';  // name without the @
+const INSTAGRAM = 'mangoviralnyc';  // name without the @
 // ====================================================
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
-$('#contact').innerHTML=INSTAGRAM?`<a class="btn" href="https://www.instagram.com/${INSTAGRAM}">Instagram</a>`:'';
+$('#contact').innerHTML=[['Instagram','https://www.instagram.com/',INSTAGRAM],['Facebook','https://www.facebook.com/','mangoviralnyc'],['TikTok','https://www.tiktok.com/@','mangoviralnyc']].filter(x=>x[2]).map(x=>`<a class="btn" href="${x[1]+x[2]}" target="_blank" rel="noopener">${x[0]}</a>`).join('');
 
-// ===== TOP SLIDES: the ad, then the walking mango, then the ad again =====
-const stage=$('#stage'), vids=[$('#ad'),$('#walk')], again=$('#again'), pz=$('#pz');
-const tall=matchMedia('(max-width:800px)'), en=document.documentElement.lang==='en'?'-en':'', src=()=>[(tall.matches?'/media/mango-tall-v2':'/media/mango-wide')+en+'.mp4','/media/walk2.mp4'];
+// ===== TOP SLIDES: the teacher ad, the billboard ad, the walking mango, then from the start again =====
+const stage=$('#stage'), vids=[$('#ad'),$('#sign'),$('#walk')], again=$('#again'), pz=$('#pz');
+const tall=matchMedia('(max-width:800px) and (orientation:portrait)'), en=document.documentElement.lang==='en'?'-en':'', src=()=>[(tall.matches?'/media/mango-tall-v3':'/media/mango-wide-v2')+en+'.mp4',(tall.matches?'/media/letrero-tall':'/media/letrero-wide')+en+'.mp4',tall.matches?'/media/walk-tall.mp4':'/media/walk2.mp4'], after=i=>(i+1)%vids.length;
 let cur=0, held=matchMedia('(prefers-reduced-motion:reduce)').matches, seen=true, next=0;
 const load=n=>{const s=src()[n];if(vids[n].dataset.s!==s){vids[n].dataset.s=s;vids[n].src=s;vids[n].classList.remove('ok')}};
 const ui=()=>{const v=vids[cur];again.classList.toggle('live',!v.muted&&!v.paused);again.classList.toggle('snd',!v.muted);again.setAttribute('aria-pressed',!v.muted);pz.classList.toggle('held',held);pz.setAttribute('aria-pressed',held)};
@@ -17,13 +17,13 @@ const play=async()=>{const v=vids[cur];if(held||!seen||document.hidden)return ui
  try{await v.play()}catch(e){if(e.name==='NotAllowedError'){if(!v.muted){v.muted=true;return play()}held=true}}ui()};
 const slideTo=(n,sound)=>{clearTimeout(next);const was=vids[cur];if(n!==cur)was.pause();cur=n;load(n);const v=vids[n];v.muted=!sound;v.volume=1;if(v.readyState)v.currentTime=0;
  all('.slide').forEach((s,i)=>s.classList.toggle('on',i===n));all('.dot').forEach((d,i)=>i===n?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current'));return play()};
-vids.forEach((v,i)=>{v.onplaying=()=>{v.classList.add('ok');ui();if(i===0)setTimeout(()=>load(1),4000)};v.onpause=ui;
- // with sound on, both play once with sound and then it goes quiet again
- v.onended=()=>{if(i!==cur)return;const s=!v.muted&&i===0;next=setTimeout(()=>slideTo(i?0:1,s),i?1400:250)};
- v.onerror=()=>{if(i===cur&&v.dataset.s)next=setTimeout(()=>{if(!vids[1-i].error)slideTo(1-i)},1500)};
+vids.forEach((v,i)=>{v.onplaying=()=>{v.classList.add('ok');ui();if(i<2)setTimeout(()=>{if(i===cur)load(after(i))},i?9000:12000)};v.onpause=ui;
+ // with sound on, all play once with sound and then it goes quiet again
+ v.onended=()=>{if(i!==cur)return;const s=!v.muted&&i<2;next=setTimeout(()=>slideTo(after(i),s),i===2?1400:250)};
+ v.onerror=()=>{if(i===cur&&v.dataset.s)next=setTimeout(()=>{const n=[1,2].map(k=>(i+k)%3).find(k=>!vids[k].error);if(n!==undefined)slideTo(n)},1500)};
  v.onclick=()=>pz.click()});
 all('.dot').forEach(d=>d.onclick=()=>{held=false;slideTo(+d.dataset.go,!vids[cur].muted)});
-pz.onclick=()=>{held=!held;if(held){clearTimeout(next);vids[cur].pause();ui()}else{const v=vids[cur];load(cur);v.ended?slideTo(1-cur,!v.muted):play()}};
+pz.onclick=()=>{held=!held;if(held){clearTimeout(next);vids[cur].pause();ui()}else{const v=vids[cur];load(cur);v.ended?slideTo(after(cur),!v.muted):play()}};
 again.onclick=()=>{if(!vids[cur].muted&&!vids[cur].paused){vids[cur].muted=true;return ui()}
  held=false;all('.shot video').forEach(v=>v.pause());stage.scrollIntoView({block:'center'});slideTo(0,true)};
 new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)play();else{const v=vids[cur];v.muted=true;v.pause()}},{threshold:.15}).observe(stage);
@@ -112,9 +112,20 @@ all('.want').forEach(b=>b.onclick=()=>{keep();choose(want.ids.indexOf(b.dataset.
 {const w=want.ids.indexOf(new URLSearchParams(location.search).get('want'));if(w>=0&&want.ids[w]!='movie'){choose(w);step=1}}
 draw();
 
-const tabs=all('nav a'), secs=tabs.map(a=>$(a.dataset.sec||a.hash||'#season'));
+const tabs=all('nav a'), secs=tabs.map(a=>(a.dataset.sec=='#get'&&$('#ideas'))||$(a.dataset.sec||a.hash||'#season'));
 const mark=()=>{let k=0;secs.forEach((x,i)=>{if(x.getBoundingClientRect().top<innerHeight*.45)k=i});
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)k=secs.length-1;
  tabs.forEach((a,i)=>{a.classList.toggle('on',i==k);i==k?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})};
 addEventListener('scroll',mark,{passive:true});addEventListener('resize',mark);mark();
+
+// ===== SAMPLE ADS: the typed business name goes up on the billboard; clips play only while they are on screen =====
+if($('#ideas')){const calm=matchMedia('(prefers-reduced-motion:reduce)').matches, inp=$('#bn'), a=$('.sign .l1'), b=$('.sign .l2'), pa=a.firstElementChild, pb=b.firstElementChild;
+const fit=(x,w,max)=>{x.style.fontSize='100px';const n=x.getComputedTextLength();x.style.fontSize=Math.min(max,n?w/n*100:max)+'px'};
+const put=()=>{const s=(inp.value.trim().replace(/\s+/g,' ')||t('Tu negocio aquí','Your name here')).toLocaleUpperCase(), w=s.split(' ');let one=s,two='';
+ if(s.length>10&&w.length>1){let best=99;for(let i=1;i<w.length;i++){const p=w.slice(0,i).join(' '),q=w.slice(i).join(' '),d=Math.abs(p.length-q.length*1.3)+(/ (LA|EL|LOS|LAS|DE|DEL|Y|THE|OF|AND|&)$/.test(p)?6:0);if(d<best){best=d;one=p;two=q}}}
+ pa.setAttribute('href',two?'#arcA':'#arc1');pa.textContent=one;pb.textContent=two;fit(a,366,two?78:92);if(two)fit(b,two.length<5?150:205,74)};
+inp.oninput=put;put();document.fonts&&document.fonts.ready.then(put);
+$('#name').onsubmit=e=>{e.preventDefault();keep();choose(want.ids.indexOf('ad'));if(inp.value.trim())A.shop=inp.value.trim();step=1;draw();$('#talk').scrollIntoView();quiz.querySelector('h3').focus({preventScroll:true})};
+const io=new IntersectionObserver(es=>es.forEach(({target:v,isIntersecting:on})=>{if(on&&!calm)v.play().then(()=>v.classList.add('ok')).catch(()=>{});else v.pause()}),{threshold:.35});
+all('#ideas video').forEach(v=>{v.muted=true;io.observe(v)})}
 }
