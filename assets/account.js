@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),A=$('acc'),en=document.documentElement.lang==='en',t=(a,b)=>en?b:a,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const TERMS='2026-12-31',P=A.dataset;let mail='',me=null,recover=false;
 const next=()=>{const n=new URLSearchParams(location.search).get('next');return n==='movies'?P.movies:''};
-const SAY={invalid_credentials:t('El correo o la contraseña no coinciden.','That email and password don’t match.'),email_not_confirmed:t('Falta confirmar tu correo. Abre el enlace que te enviamos.','Your email isn’t confirmed yet. Open the link we sent you.'),
+const SAY={invalid_credentials:t('No encontramos una cuenta con ese correo y esa contraseña.','We couldn’t find an account with that email and password.'),email_not_confirmed:t('Falta confirmar tu correo. Abre el enlace que te enviamos.','Your email isn’t confirmed yet. Open the link we sent you.'),
  slow_down:t('Demasiados intentos. Espera unos minutos y prueba otra vez.','Too many tries. Wait a few minutes and try again.'),offline:t('No hay conexión. Revisa tu internet y prueba otra vez.','No connection. Check your internet and try again.'),
  weak_password:t('Esa contraseña es fácil de adivinar. Usa otra más larga.','That password is easy to guess. Use a longer one.'),same_password:t('Esa ya es tu contraseña. Escoge otra.','That is already your password. Choose a new one.'),
  sign_in:t('Tu sesión terminó. Entra otra vez.','Your session ended. Please sign in again.'),order_running:t('Espera a que termine tu película y después borra la cuenta.','Wait until your movie is finished, then delete the account.'),
@@ -46,7 +46,7 @@ async function dash(){
  <details><summary>${t('Borrar mi cuenta','Delete my account')}</summary><form id="f-del" novalidate><p>${t('Se borran tu nombre, tu correo y tus películas. No se puede deshacer.','Your name, email and movies are deleted. This can’t be undone.')}${me.tokens?' <b>'+t(`También pierdes tus ${tk(me.tokens)}.`,`You also lose your ${tk(me.tokens)}.`)+'</b>':''}</p>${pw('dpass',t('Escribe tu contraseña para confirmar','Enter your password to confirm'),'current-password')}<button class="btn red" type="submit">${t('Borrar mi cuenta para siempre','Delete my account forever')}</button></form></details></section>`;
  $('news').checked=me.news;A.querySelector('h1').tabIndex=-1;
 }
-function show(v,msg){A.className='gate';A.innerHTML=view[v]();const m=v==='entrar'||v==='olvide';if(m&&mail)$('mail').value=mail;if($('keep'))$('keep').checked=true;if(msg)$('e-all').textContent=msg;const h=A.querySelector('h1');h.tabIndex=-1;return h}
+function show(v,msg){A.className='gate';A.innerHTML=view[v]();const m=v==='entrar'||v==='olvide'||v==='crear';if(m&&mail)$('mail').value=mail;if($('keep'))$('keep').checked=true;if(msg)$('e-all').textContent=msg;const h=A.querySelector('h1');h.tabIndex=-1;return h}
 const lost=(id,m)=>{const e=$('e-'+id);e.textContent=m;$(id)?.setAttribute('aria-invalid','true');return id};
 const clean=x=>{x.querySelectorAll('.bad,.good').forEach(e=>e.textContent='');x.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'))};
 const okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
@@ -72,7 +72,7 @@ async function send(fm){
   else if(k==='olvide'){await MV.forgot(mail,en?'en':'es');show('enviado').focus()}
   else if(k==='nueva'){await MV.password(v('pass'));recover=false;enter()}
   else{await MV.enter(mail,v('pass'),$('keep').checked);if(next())return location.assign(next());enter()}
- }catch(e){if(e.done)return;if(e.message==='email_not_confirmed'){show('correo');$('e-all').textContent=say(e);return}const w=fm.id==='fm'?'all':fm.id==='f-me'?'name':fm.id==='f-pw'?'pass':'dpass';$('e-'+w).textContent=say(e)}
+ }catch(e){if(e.done)return;if(e.message==='email_not_confirmed'){show('correo');$('e-all').textContent=say(e);return}const w=fm.id==='fm'?'all':fm.id==='f-me'?'name':fm.id==='f-pw'?'pass':'dpass';$('e-'+w).textContent=say(e);if(k==='entrar'&&w==='all'&&e.message==='invalid_credentials')$('e-all').insertAdjacentHTML('beforeend',` <a href="#crear">${t('¿Primera vez aquí? Crea tu cuenta gratis','First time here? Sign up for free')}</a>`)}
  finally{b.disabled=false}
 }
 async function check(id,p){try{await MV.enter(me.email,p)}catch(e){lost(id,e.message==='invalid_credentials'?t('Esa no es tu contraseña.','That isn’t your password.'):say(e));$(id).focus();throw Object.assign(e,{done:1})}}
