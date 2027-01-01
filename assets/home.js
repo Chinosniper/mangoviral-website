@@ -9,7 +9,7 @@ $('#contact').innerHTML=INSTAGRAM?`<a class="btn" href="https://www.instagram.co
 
 // ===== TOP SLIDES: the ad, then the walking mango, then the ad again =====
 const stage=$('#stage'), vids=[$('#ad'),$('#walk')], again=$('#again'), pz=$('#pz');
-const tall=matchMedia('(max-width:800px)'), en=document.documentElement.lang==='en'?'-en':'', src=()=>[(tall.matches?'/media/mango-tall':'/media/mango-wide')+en+'.mp4','/media/walk2.mp4'];
+const tall=matchMedia('(max-width:800px)'), en=document.documentElement.lang==='en'?'-en':'', src=()=>[(tall.matches?'/media/mango-tall-v2':'/media/mango-wide')+en+'.mp4','/media/walk2.mp4'];
 let cur=0, held=matchMedia('(prefers-reduced-motion:reduce)').matches, seen=true, next=0;
 const load=n=>{const s=src()[n];if(vids[n].dataset.s!==s){vids[n].dataset.s=s;vids[n].src=s;vids[n].classList.remove('ok')}};
 const ui=()=>{const v=vids[cur];again.classList.toggle('live',!v.muted&&!v.paused);again.classList.toggle('snd',!v.muted);again.setAttribute('aria-pressed',!v.muted);pz.classList.toggle('held',held);pz.setAttribute('aria-pressed',held)};
