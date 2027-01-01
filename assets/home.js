@@ -22,7 +22,11 @@ again.onclick=replay;walk.onclick=still.onclick=replay;walk.onended=walk.onpause
 all('.shot').forEach(s=>{const v=s.querySelector('video');
  s.querySelector('.play').onclick=()=>{s.classList.add('on');v.controls=true;v.play();v.focus()};
  v.onplay=()=>{walk.pause();if(!walk.ended)showStill();all('.shot video').forEach(o=>o!==v&&o.pause())};
- v.onended=()=>{s.classList.remove('on');v.controls=false;v.load()}});
+ // paused: show the still picture again, and pick up where it stopped on the next play
+ let at=0;const rest=()=>{s.classList.remove('on');v.controls=false;v.load()};
+ v.onpause=()=>setTimeout(()=>{if(v.paused&&!v.ended&&!v.seeking&&v.currentTime>.3){at=v.currentTime;rest()}},350);
+ v.onloadedmetadata=()=>{if(at){v.currentTime=at;at=0}};
+ v.onended=()=>{at=0;rest()}});
 
 // ===== SURVEY =====
 const icon=n=>all('.get li .ic')[n].outerHTML;
