@@ -6,27 +6,44 @@ const INSTAGRAM = '';  // name without the @
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 $('#contact').innerHTML=INSTAGRAM?`<a class="btn" href="https://www.instagram.com/${INSTAGRAM}">Instagram</a>`:'';
 
-const walk=$('#walk'), still=$('#still');
-const showStill=()=>{still.hidden=false};
-if(matchMedia('(prefers-reduced-motion:reduce)').matches) showStill();
-else walk.play().catch(showStill);
-walk.addEventListener('error',showStill);
-const again=$('#again');
-const playing=on=>{again.classList.toggle('live',on);again.setAttribute('aria-pressed',on)};
-const replay=async()=>{all('.shot video').forEach(v=>v.pause());still.hidden=true;walk.muted=false;walk.volume=1;
- walk.scrollIntoView({block:'center'});
- try{walk.currentTime=0;await walk.play();playing(true);
-  setTimeout(()=>{if(!walk.paused&&walk.currentTime<.1){walk.load();walk.play().catch(showStill)}},1200)}
- catch{playing(false);showStill()}};
-again.onclick=replay;walk.onclick=still.onclick=replay;walk.onended=walk.onpause=()=>playing(false);
+// ===== TOP SLIDES: the ad, then the walking mango, then the ad again =====
+const stage=$('#stage'), vids=[$('#ad'),$('#walk')], again=$('#again'), pz=$('#pz');
+const tall=matchMedia('(max-width:800px)'), src=()=>[tall.matches?'/media/mango-tall.mp4':'/media/mango-wide.mp4','/media/walk2.mp4'];
+let cur=0, held=matchMedia('(prefers-reduced-motion:reduce)').matches, seen=true, next=0;
+const load=n=>{const s=src()[n];if(vids[n].dataset.s!==s){vids[n].dataset.s=s;vids[n].src=s;vids[n].classList.remove('ok')}};
+const ui=()=>{const v=vids[cur];again.classList.toggle('live',!v.muted&&!v.paused);again.classList.toggle('snd',!v.muted);again.setAttribute('aria-pressed',!v.muted);pz.classList.toggle('held',held);pz.setAttribute('aria-pressed',held)};
+const play=async()=>{const v=vids[cur];if(held||!seen||document.hidden)return ui();
+ try{await v.play()}catch(e){if(e.name==='NotAllowedError'){if(!v.muted){v.muted=true;return play()}held=true}}ui()};
+const slideTo=(n,sound)=>{clearTimeout(next);const was=vids[cur];if(n!==cur)was.pause();cur=n;load(n);const v=vids[n];v.muted=!sound;v.volume=1;if(v.readyState)v.currentTime=0;
+ all('.slide').forEach((s,i)=>s.classList.toggle('on',i===n));all('.dot').forEach((d,i)=>i===n?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current'));return play()};
+vids.forEach((v,i)=>{v.onplaying=()=>{v.classList.add('ok');ui();if(i===0)setTimeout(()=>load(1),4000)};v.onpause=ui;
+ // with sound on, both play once with sound and then it goes quiet again
+ v.onended=()=>{if(i!==cur)return;const s=!v.muted&&i===0;next=setTimeout(()=>slideTo(i?0:1,s),i?1400:250)};
+ v.onerror=()=>{if(i===cur&&v.dataset.s)next=setTimeout(()=>{if(!vids[1-i].error)slideTo(1-i)},1500)};
+ v.onclick=()=>pz.click()});
+all('.dot').forEach(d=>d.onclick=()=>{held=false;slideTo(+d.dataset.go,!vids[cur].muted)});
+pz.onclick=()=>{held=!held;if(held){clearTimeout(next);vids[cur].pause();ui()}else{const v=vids[cur];load(cur);v.ended?slideTo(1-cur,!v.muted):play()}};
+again.onclick=()=>{if(!vids[cur].muted&&!vids[cur].paused){vids[cur].muted=true;return ui()}
+ held=false;all('.shot video').forEach(v=>v.pause());stage.scrollIntoView({block:'center'});slideTo(0,true)};
+new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen)play();else{const v=vids[cur];v.muted=true;v.pause()}},{threshold:.15}).observe(stage);
+document.addEventListener('visibilitychange',()=>document.hidden?vids[cur].pause():play());
+tall.addEventListener('change',()=>{if(vids[0].dataset.s)slideTo(cur)});
+if(!held)slideTo(0);else ui();
 all('.shot').forEach(s=>{const v=s.querySelector('video');
  s.querySelector('.play').onclick=()=>{s.classList.add('on');v.controls=true;v.play();v.focus()};
- v.onplay=()=>{walk.pause();if(!walk.ended)showStill();all('.shot video').forEach(o=>o!==v&&o.pause())};
+ v.onplay=()=>{vids.forEach(x=>{x.muted=true});ui();all('.shot video').forEach(o=>o!==v&&o.pause())};
  // paused: show the still picture again, and pick up where it stopped on the next play
  let at=0;const rest=()=>{s.classList.remove('on');v.controls=false;v.load()};
  v.onpause=()=>setTimeout(()=>{if(v.paused&&!v.ended&&!v.seeking&&v.currentTime>.3){at=v.currentTime;rest()}},350);
  v.onloadedmetadata=()=>{if(at){v.currentTime=at;at=0}};
  v.onended=()=>{at=0;rest()}});
+
+// ===== SEASON CARDS: each plays its sample clips one after another while it is on screen =====
+{const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(({target:v,isIntersecting:on})=>{v.dataset.in=on?1:'';if(on&&!calm)v.play().catch(()=>{});else v.pause()}),{threshold:.3});
+all('.mov video').forEach(v=>{const c=v.dataset.c.split(',');let i=0;v.muted=true;
+ v.onended=()=>{i=(i+1)%c.length;const p=new Image(),go=()=>{v.poster=p.src;v.src='/media/stories/'+c[i]+'.mp4';if(v.dataset.in)v.play().catch(()=>{})};p.onload=p.onerror=go;p.src='/media/stories/'+c[i]+'.jpg'};
+ io.observe(v)})}
 
 // ===== SURVEY =====
 const icon=n=>all('.get li .ic')[n].outerHTML;
