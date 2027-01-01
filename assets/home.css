@@ -87,5 +87,5 @@ footer{padding:36px max(5vw,18px);text-align:center;font-size:16px}footer img{wi
 footer ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;padding:0;margin:0 0 8px}footer li a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:inherit}footer p{margin:0;max-width:none}
 @media(max-width:800px){footer{padding-bottom:116px}}
 #me{position:absolute;z-index:8;top:21px;right:calc(max(5vw,18px) + 98px);min-height:44px;min-width:44px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;color:#0d4f22;text-decoration:none;font:600 17px Fredoka,system-ui,sans-serif}#me svg{width:22px;height:22px;flex:none}#me:hover{background:#e6f1e4}
-@media(max-width:1260px){#me span{display:none}}@media(max-width:800px){#me{top:8px}}
+@media(min-width:801px) and (max-width:999px),(min-width:1041px) and (max-width:1330px){#me span{display:none}}@media(max-width:800px){#me{top:12px;right:calc(max(5vw,18px) + 92px);background:#e6f1e4;white-space:nowrap}header #me{background:none;padding:0 6px}header #me span{display:none}}
 header #me{position:static;color:inherit}header #me:hover{background:#1b3a27}

@@ -41,7 +41,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12p
 .split .side #acc.gate{max-width:440px;margin:18px 0 0;padding:0}
 .side #acc.gate form .btn[type=submit]{min-height:56px;font-size:19px}
 body:has(.dash) .side{display:block;padding:0}body:has(.dash) .lg{display:none}
-#acc .btn.line{width:100%;min-height:56px;margin-top:10px;background:#fff;color:var(--green);border:2px solid #cfdccb;font-size:18px}#acc .btn.line:hover{background:#f2f8f0}.alt.or{text-align:center;margin:26px 0 0;color:#55604c}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#edf3ea;border-radius:99px;padding:5px;margin:0 0 24px}.tabs a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:99px;text-decoration:none;color:#3d4a36;font:600 17px Fredoka,sans-serif}.tabs a:hover{color:var(--green)}.tabs [aria-current]{background:#fff;color:var(--green);box-shadow:0 2px 8px #17230f26}
 @media(max-width:800px){
 body:has(.gate) nav{display:none}body:has(.gate) #lang{position:absolute;top:16px;right:12px;background:none}
 body:has(.gate) main.wide{padding:0}body:has(.gate) .split{display:flex;flex-direction:column;padding:0 20px}
